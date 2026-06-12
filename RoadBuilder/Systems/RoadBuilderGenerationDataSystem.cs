@@ -230,7 +230,7 @@ namespace RoadBuilder.Systems
 					continue;
 				}
 
-				newStop.AddComponent<ServiceObject>().m_Service = RoadGenerationData?.ServicePrefabs["Transportation"];
+				newStop.AddOrGetComponent<ServiceObject>().m_Service = RoadGenerationData?.ServicePrefabs["Transportation"];
 
 				newStop.AddOrGetComponent<UIObject>().m_Group = stop.name is "Integrated Passenger Train Stop" or "Integrated Cargo Train Stop"
 					? RoadGenerationData?.UIGroupPrefabs["TransportationTrain"]

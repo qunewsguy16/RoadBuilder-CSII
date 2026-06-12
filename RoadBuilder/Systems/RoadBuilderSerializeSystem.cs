@@ -25,6 +25,11 @@ namespace RoadBuilder.Systems
 	{
 		public const ushort CURRENT_VERSION = 5;
 
+		// Written in place of a config type name when a network has no
+		// configuration at save time; lets serialization complete and lets
+		// deserialization skip the entry instead of crashing.
+		private const string NULL_CONFIG_SENTINEL = "NullConfig";
+
 		// Version History
 		public const ushort VER_REMOVE_AGGREGATE_TYPE = 2;
 		public const ushort VER_FIX_PEDESTRIAN_ROADS = 3;
@@ -247,6 +252,13 @@ namespace RoadBuilder.Systems
 			reader.Read(out ushort version);
 			reader.Read(out string type);
 
+			if (type == NULL_CONFIG_SENTINEL)
+			{
+				Mod.Log.Warn("Skipping a saved network that had no configuration at save time");
+
+				return;
+			}
+
 			INetworkConfig config = type switch
 			{
 				nameof(RoadConfig) => new RoadConfig(),
@@ -277,6 +289,12 @@ namespace RoadBuilder.Systems
 			if (!roadBuilderSystem.Configurations.TryGetValue(networkId, out var prefab) || prefab.Config is null)
 			{
 				Mod.Log.Error("Trying to save a prefab that has no configuration: " + networkId);
+
+				// An empty write makes the vanilla ComponentDataSerializer throw
+				// ("Nothing serialized for component...") and aborts save
+				// serialization. Always emit a valid sentinel payload instead.
+				writer.Write(CURRENT_VERSION);
+				writer.Write(NULL_CONFIG_SENTINEL);
 
 				return;
 			}
